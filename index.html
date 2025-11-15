@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>돌다리 건너기 게임</title>
+<style>
+ body {
+   margin: 0;
+   padding: 0;
+   overflow: hidden;
+   background: #a3d5ff;
+   font-family: "Arial", sans-serif;
+ }
+ .title {
+   position: absolute;
+   top: 10px;
+   width: 100%;
+   text-align: center;
+   font-size: 32px;
+   font-weight: bold;
+ }
+ .word-box {
+   position: absolute;
+   top: 70px;
+   left: 20px;
+   font-size: 28px;
+   background: rgba(255,255,255,0.8);
+   padding: 10px 20px;
+   border-radius: 10px;
+ }
+ #gameArea {
+   position: absolute;
+   top: 0;
+   left: 0;
+   width: 100vw;
+   height: 100vh;
+   background: url('https://i.imgur.com/7A7R3kG.jpeg');
+   background-size: cover;
+ }
+ .land-left, .land-right {
+   position: absolute;
+   top: 0;
+   width: 120px;
+   height: 100vh;
+   background: url('https://i.imgur.com/qXn3NEn.jpeg');
+   background-size: cover;
+ }
+ .land-left { left: 0; }
+ .land-right { right: 0; }
+ .stone {
+   position: absolute;
+   width: 110px;
+   height: 80px;
+   border-radius: 50%;
+   background: #b5b5b5;
+   box-shadow: 0 0 10px rgba(0,0,0,0.4);
+   display:flex;
+   justify-content:center;
+   align-items:center;
+   font-size:20px;
+   cursor:pointer;
+   transition: transform 0.3s;
+ }
+ .stone.broken {
+   background: #666;
+   transform: scale(0.3);
+   opacity: 0.3;
+ }
+ .boy {
+   position: absolute;
+   width: 80px;
+   height: 120px;
+   background: url('https://i.imgur.com/kV8z8Xj.png');
+   background-size: cover;
+   transition: top 0.6s, left 0.6s;
+ }
+ .restart {
+   position: absolute;
+   bottom: 20px;
+   left: 20px;
+   padding: 10px 20px;
+   font-size: 20px;
+   border: none;
+   border-radius: 10px;
+   background: orange;
+   cursor:pointer;
+ }
+ .timer {
+   position:absolute;
+   top: 70px;
+   right: 20px;
+   background: rgba(255,255,255,0.8);
+   padding: 10px 20px;
+   border-radius: 10px;
+   font-size:28px;
+ }
+</style>
+</head>
+<body>
+<div class="title">돌다리 건너기 게임</div>
+<div class="word-box" id="wordBox"></div>
+<div class="timer" id="timer">60</div>
+<div id="gameArea">
+  <div class="land-left"></div>
+  <div class="land-right"></div>
+  <div class="boy" id="boy"></div>
+</div>
+<button class="restart" onclick="restartGame()">다시 시작</button>
+
+<script>
+const words = [
+ {word: "apple", correct: "사과", wrong: "바나나"},
+ {word: "dog", correct: "개", wrong: "고양이"},
+ {word: "water", correct: "물", wrong: "우유"},
+ {word: "sun", correct: "태양", wrong: "달"},
+ {word: "book", correct: "책", wrong: "연필"},
+ {word: "car", correct: "자동차", wrong: "기차"}
+];
+
+let current = 0;
+let stones = [];
+let timer = 60;
+let timerInterval;
+
+function placeStones() {
+ const startX = 150;
+ const gap = 150;
+ const area = document.getElementById("gameArea");
+
+ stones.forEach(s => s.remove());
+ stones = [];
+
+ for (let i = 0; i < 6; i++) {
+   const stoneUp = document.createElement("div");
+   const stoneDown = document.createElement("div");
+
+   stoneUp.className = "stone";
+   stoneDown.className = "stone";
+
+   stoneUp.style.left = (startX + i * gap) + "px";
+   stoneDown.style.left = (startX + i * gap) + "px";
+   stoneUp.style.top = "300px";
+   stoneDown.style.top = "420px";
+
+   stoneUp.dataset.index = i;
+   stoneDown.dataset.index = i;
+
+   stones.push(stoneUp, stoneDown);
+   area.appendChild(stoneUp);
+   area.appendChild(stoneDown);
+ }
+
+ setAnswers();
+}
+
+function setAnswers() {
+ stones.forEach(s => s.textContent = "");
+ const row = current % 2 === 0 ? 1 : 0;
+ const correctStone = stones[current*2 + 1];
+ const wrongStone = stones[current*2];
+ correctStone.textContent = words[current].correct;
+ wrongStone.textContent = words[current].wrong;
+}
+
+function moveBoyTo(stone) {
+ const boy = document.getElementById("boy");
+ const rect = stone.getBoundingClientRect();
+ boy.style.left = rect.left + rect.width/2 - 40 + "px";
+ boy.style.top = rect.top - 80 + "px";
+}
+
+function handleStoneClick(e) {
+ if (timer <= 0) return;
+ const stone = e.target;
+ const isCorrect = stone.textContent === words[current].correct;
+ moveBoyTo(stone);
+
+ if (!isCorrect) {
+   stone.classList.add("broken");
+ } else {
+   current++;
+   if (current >= 6) {
+     setTimeout(() => {
+       alert("성공!"); restartGame();
+     }, 600);
+     return;
+   }
+   setTimeout(setAnswers, 600);
+ }
+}
+
+function startTimer() {
+ clearInterval(timerInterval);
+ timerInterval = setInterval(() => {
+   timer--;
+   document.getElementById("timer").textContent = timer;
+   if (timer <= 0) {
+     clearInterval(timerInterval);
+     alert("시간 종료!");
+   }
+ }, 1000);
+}
+
+function restartGame() {
+ current = 0;
+ timer = 60;
+ document.getElementById("timer").textContent = timer;
+ placeStones();
+ setAnswers();
+ startTimer();
+ const boy = document.getElementById("boy");
+ boy.style.left = "40px";
+ boy.style.top = "300px";
+}
+
+document.addEventListener("click", e => {
+ if (e.target.classList.contains("stone")) handleStoneClick(e);
+});
+
+restartGame();
+</script>
+</body>
+</html>
